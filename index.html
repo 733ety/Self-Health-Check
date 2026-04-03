@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Health Journal</title>
+  <meta name="description" content="Jurnal personal de sănătate" />
+  <meta name="theme-color" content="#185FA5" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Health Journal" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f5f5f4;
+      --bg3: #eeede8;
+      --text: #1a1a1a;
+      --text2: #6b6b68;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.22);
+      --blue: #185FA5;
+      --blue-light: #E6F1FB;
+      --blue-text: #0C447C;
+      --red: #E24B4A;
+      --red-light: #FCEBEB;
+      --red-mid: #F09595;
+      --red-text: #A32D2D;
+      --red-range: rgba(226,75,74,0.13);
+      --red-range-border: rgba(226,75,74,0.35);
+      --green: #1D9E75;
+      --green-light: #E1F5EE;
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+        --text: #f0efe8; --text2: #999890;
+        --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+        --blue-light: #042C53; --blue-text: #B5D4F4;
+        --red-light: #501313; --red-text: #F7C1C1;
+        --red-range: rgba(226,75,74,0.18); --red-range-border: rgba(226,75,74,0.4);
+        --green-light: #04342C;
+      }
+    }
+
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100dvh; }
+    #app { max-width: 480px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
+
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .header-title { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+
+    .mode-toggle { display: flex; background: var(--bg2); border-radius: 99px; padding: 3px; gap: 2px; border: 0.5px solid var(--border); }
+    .mode-btn { border: none; border-radius: 99px; padding: 5px 13px; font-size: 12px; font-weight: 500; cursor: pointer; background: none; color: var(--text2); white-space: nowrap; font-family: inherit; }
+    .mode-btn.active { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    .nav-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 1rem; }
+    .nav-btn { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--radius); width: 36px; height: 36px; font-size: 18px; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: center; }
+    .nav-btn:active { opacity: 0.6; }
+    .month-label { font-size: 15px; font-weight: 500; min-width: 150px; text-align: center; }
+
+    .cal-card { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 1rem; }
+    .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 6px; }
+    .weekday { text-align: center; font-size: 11px; font-weight: 600; color: var(--text2); padding: 4px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+    .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+
+    .day { aspect-ratio: 1; border-radius: 8px; border: 0.5px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; gap: 2px; user-select: none; -webkit-user-select: none; }
+    .day:active { opacity: 0.7; }
+    .day.empty { cursor: default; pointer-events: none; }
+    .day.has-data { background: var(--bg2); border-color: var(--border); }
+    .day.today { border-color: var(--blue); }
+    .day.today .day-num { color: var(--blue); font-weight: 700; }
+    .day-num { font-size: 14px; color: var(--text); line-height: 1; }
+    .dots { display: flex; gap: 2px; }
+    .dot { width: 4px; height: 4px; border-radius: 50%; }
+    .dot-red { background: var(--red); }
+    .dot-green { background: var(--green); }
+
+    /* Range styles */
+    .day.range-start, .day.range-end { background: var(--red) !important; border-color: var(--red) !important; }
+    .day.range-start .day-num, .day.range-end .day-num { color: #fff !important; font-weight: 700; }
+    .day.range-start .dot, .day.range-end .dot { background: rgba(255,255,255,0.7); }
+    .day.range-start { border-radius: 8px 0 0 8px; }
+    .day.range-end   { border-radius: 0 8px 8px 0; }
+    .day.range-start.range-end { border-radius: 8px; }
+    .day.range-mid { background: var(--red-range) !important; border-color: var(--red-range-border) !important; border-radius: 0; }
+    .day.range-mid .day-num { color: var(--red-text); }
+    .day.selecting-start { background: var(--red) !important; border-color: var(--red) !important; border-radius: 8px; }
+    .day.selecting-start .day-num { color: #fff !important; font-weight: 700; }
+
+    .hint-bar { background: var(--blue-light); color: var(--blue-text); border-radius: var(--radius); padding: 8px 12px; font-size: 13px; text-align: center; margin-top: 10px; display: none; }
+    .hint-bar.show { display: block; }
+
+    .summary { margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .stat { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 10px; text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 600; }
+    .stat-label { font-size: 11px; color: var(--text2); margin-top: 2px; }
+    .stat-num.red { color: var(--red); }
+    .stat-num.green { color: var(--green); }
+    .stat-num.blue { color: var(--blue); }
+
+    /* Modal */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: flex-end; justify-content: center; }
+    .overlay.open { display: flex; }
+    .modal { background: var(--bg); border-radius: var(--radius-lg) var(--radius-lg) 0 0; width: 100%; max-width: 480px; max-height: 90dvh; overflow-y: auto; padding: 0 0 2rem; }
+    .modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 99px; margin: 10px auto 0; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem 0.5rem; }
+    .modal-title { font-size: 17px; font-weight: 600; }
+    .modal-badge { font-size: 12px; font-weight: 500; border-radius: 99px; padding: 3px 10px; }
+    .modal-badge.blue { background: var(--blue-light); color: var(--blue-text); }
+    .modal-badge.red  { background: var(--red-light);  color: var(--red-text); }
+    .modal-body { padding: 0 1.25rem; }
+
+    .section { margin-bottom: 1.25rem; }
+    .section-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+
+    /* Range summary */
+    .range-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+    .range-stat { background: var(--bg2); border-radius: var(--radius); padding: 10px 12px; }
+    .range-stat-num { font-size: 20px; font-weight: 600; color: var(--red); }
+    .range-stat-label { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+    .symptom-cloud { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .symptom-pill { border-radius: 99px; padding: 4px 12px; font-size: 13px; background: var(--red-light); color: var(--red-text); border: 0.5px solid var(--red-mid); display: flex; align-items: center; gap: 6px; }
+    .symptom-pill .pill-count { font-size: 11px; font-weight: 600; background: var(--red); color: #fff; border-radius: 99px; padding: 1px 6px; }
+
+    .day-breakdown { display: flex; flex-direction: column; gap: 6px; }
+    .breakdown-row { background: var(--bg2); border-radius: var(--radius); padding: 8px 12px; font-size: 13px; display: flex; align-items: center; gap: 10px; }
+    .breakdown-date { font-weight: 600; color: var(--text); min-width: 56px; }
+    .breakdown-info { color: var(--text2); flex: 1; font-size: 12px; }
+    .breakdown-info.has-data { color: var(--text); }
+
+    /* Single day */
+    .ep-list { margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .ep-item { background: var(--red-light); border-radius: var(--radius); padding: 8px 10px; font-size: 14px; color: var(--red-text); display: flex; align-items: center; justify-content: space-between; }
+    .ep-item span { flex: 1; }
+    .rm-btn { background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text2); padding: 0 0 0 8px; }
+    .ep-add { display: flex; gap: 6px; }
+    .ep-add input { border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 8px 10px; font-size: 14px; background: var(--bg2); color: var(--text); outline: none; font-family: inherit; }
+    .ep-add input[type="time"] { width: 110px; }
+    .ep-add input[type="text"]  { flex: 1; }
+    .ep-add input:focus { border-color: var(--blue); }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .tag { border: 0.5px solid var(--border2); border-radius: 99px; padding: 5px 13px; font-size: 13px; cursor: pointer; color: var(--text2); background: var(--bg2); user-select: none; -webkit-user-select: none; }
+    .tag.active { background: var(--red-light); border-color: var(--red); color: var(--red-text); }
+
+    .custom-row { display: flex; gap: 6px; }
+    textarea { width: 100%; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 10px; font-size: 14px; background: var(--bg2); color: var(--text); font-family: inherit; resize: none; outline: none; line-height: 1.5; }
+    textarea:focus { border-color: var(--blue); }
+    .mini-input { border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 8px 10px; font-size: 13px; background: var(--bg2); color: var(--text); outline: none; font-family: inherit; }
+    .mini-input:focus { border-color: var(--blue); }
+    .sep { height: 0.5px; background: var(--border); margin: 1rem 0; }
+
+    .add-btn { background: none; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 7px 14px; font-size: 13px; cursor: pointer; color: var(--text); white-space: nowrap; font-family: inherit; }
+    .add-btn:active { opacity: 0.6; }
+    .save-btn { width: 100%; padding: 14px; background: var(--blue); border: none; border-radius: var(--radius-lg); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 0.5rem; font-family: inherit; }
+    .save-btn:active { opacity: 0.85; }
+
+    .apply-note { font-size: 12px; color: var(--text2); margin-bottom: 10px; line-height: 1.5; }
+
+    #update-banner { display: none; position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); border-radius: var(--radius); padding: 10px 18px; font-size: 14px; z-index: 200; cursor: pointer; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-title">Health Journal</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnSingle" onclick="setMode('single')">Zi</button>
+      <button class="mode-btn" id="btnRange" onclick="setMode('range')">Perioadă</button>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+    <span class="month-label" id="monthLabel"></span>
+    <button class="nav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+
+  <div class="cal-card">
+    <div class="weekdays">
+      <div class="weekday">Lu</div><div class="weekday">Ma</div>
+      <div class="weekday">Mi</div><div class="weekday">Jo</div>
+      <div class="weekday">Vi</div><div class="weekday">Sâ</div>
+      <div class="weekday">Du</div>
+    </div>
+    <div class="days" id="daysGrid"></div>
+  </div>
+
+  <div class="hint-bar" id="hintBar"></div>
+  <div class="summary" id="summary"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle"></span>
+      <span class="modal-badge" id="modalBadge"></span>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div id="update-banner" onclick="doUpdate()">🔄 Actualizare disponibilă — apasă pentru refresh</div>
+
+<script>
+const MONTHS = ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+const MS = ['Ian','Feb','Mar','Apr','Mai','Iun','Iul','Aug','Sep','Oct','Nov','Dec'];
+const DS = ['Lu','Ma','Mi','Jo','Vi','Sâ','Du'];
+const DEFAULT_SYMPTOMS = ['Greață','Durere cap','Amețeală','Durere stomac','Oboseală','Vomă','Febră','Frisoane','Diaree','Constipație'];
+
+let cur = new Date(); cur.setDate(1);
+let db = JSON.parse(localStorage.getItem('hj_data') || '{}');
+let mode = 'single';
+let rangeStart = null, rangeEnd = null;
+let tempEp = [];
+let activeKey = null;
+
+const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fmtHuman = d => `${d.getDate()} ${MS[d.getMonth()]} ${d.getFullYear()}`;
+
+function setMode(m) {
+  mode = m;
+  rangeStart = rangeEnd = null;
+  document.getElementById('btnSingle').classList.toggle('active', m==='single');
+  document.getElementById('btnRange').classList.toggle('active', m==='range');
+  document.getElementById('hintBar').classList.remove('show');
+  render();
+}
+
+function changeMonth(dir) { cur.setMonth(cur.getMonth()+dir); render(); }
+
+function d0(d) { const x=new Date(d); x.setHours(0,0,0,0); return x; }
+
+function render() {
+  const y=cur.getFullYear(), m=cur.getMonth();
+  document.getElementById('monthLabel').textContent=`${MONTHS[m]} ${y}`;
+  const grid=document.getElementById('daysGrid'); grid.innerHTML='';
+  const offset=(new Date(y,m,1).getDay()+6)%7;
+  const dim=new Date(y,m+1,0).getDate();
+  const today=d0(new Date());
+  const rs=rangeStart?d0(rangeStart):null;
+  const re=rangeEnd?d0(rangeEnd):null;
+  const lo=rs&&re?(rs<re?rs:re):null;
+  const hi=rs&&re?(rs<re?re:rs):null;
+
+  for(let i=0;i<offset;i++){const e=document.createElement('div');e.className='day empty';grid.appendChild(e);}
+
+  let epCount=0, foodDays=0, sympDays=0;
+
+  for(let d=1;d<=dim;d++){
+    const k=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const rec=db[k];
+    const el=document.createElement('div'); el.className='day';
+    const td=d0(new Date(y,m,d));
+
+    if(td.getTime()===today.getTime()) el.classList.add('today');
+    if(rec) el.classList.add('has-data');
+
+    if(lo&&hi){
+      if(td.getTime()===lo.getTime()&&td.getTime()===hi.getTime()) el.classList.add('range-start','range-end');
+      else if(td.getTime()===lo.getTime()) el.classList.add('range-start');
+      else if(td.getTime()===hi.getTime()) el.classList.add('range-end');
+      else if(td>lo&&td<hi) el.classList.add('range-mid');
+    } else if(rs&&!re&&td.getTime()===rs.getTime()){
+      el.classList.add('selecting-start');
+    }
+
+    el.innerHTML=`<span class="day-num">${d}</span>`;
+    if(rec){
+      const dots=document.createElement('div'); dots.className='dots';
+      if(rec.episodes&&rec.episodes.length){epCount+=rec.episodes.length;const dot=document.createElement('div');dot.className='dot dot-red';dots.appendChild(dot);}
+      if(rec.food&&rec.food.trim()){foodDays++;const dot=document.createElement('div');dot.className='dot dot-green';dots.appendChild(dot);}
+      if(rec.symptoms&&rec.symptoms.length) sympDays++;
+      el.appendChild(dots);
+    }
+    el.onclick=()=>handleClick(y,m,d);
+    grid.appendChild(el);
+  }
+
+  document.getElementById('summary').innerHTML=`
+    <div class="stat"><div class="stat-num red">${epCount}</div><div class="stat-label">episoade rău</div></div>
+    <div class="stat"><div class="stat-num blue">${sympDays}</div><div class="stat-label">zile simptome</div></div>
+    <div class="stat"><div class="stat-num green">${foodDays}</div><div class="stat-label">zile jurnal</div></div>`;
+}
+
+function handleClick(y,m,d){
+  const clicked=new Date(y,m,d);
+  if(mode==='single'){openSingle(y,m,d);return;}
+  if(!rangeStart||(rangeStart&&rangeEnd)){
+    rangeStart=clicked; rangeEnd=null;
+    const h=document.getElementById('hintBar');
+    h.textContent=`Start: ${fmtHuman(clicked)} — acum alege ziua de final`;
+    h.classList.add('show');
+    render();
+  } else {
+    rangeEnd=clicked;
+    document.getElementById('hintBar').classList.remove('show');
+    render();
+    openRange();
+  }
+}
+
+/* ── SINGLE ── */
+function openSingle(y,m,d){
+  activeKey=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const rec=db[activeKey]||{};
+  tempEp=[...(rec.episodes||[])];
+  document.getElementById('modalTitle').textContent='Jurnal zi';
+  const b=document.getElementById('modalBadge'); b.textContent=`${d} ${MS[m]} ${y}`; b.className='modal-badge blue';
+  document.getElementById('modalBody').innerHTML=`
+    <div class="section">
+      <div class="section-title">🕐 Episoade de rău</div>
+      <div class="ep-list" id="epList"></div>
+      <div class="ep-add">
+        <input type="time" id="epTime" />
+        <input type="text" id="epNote" placeholder="Notă (opțional)" />
+        <button class="add-btn" onclick="addEp()">+ Adaugă</button>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="section">
+      <div class="section-title">🤒 Simptome</div>
+      <div class="tags" id="symTags">${DEFAULT_SYMPTOMS.map(s=>`<div class="tag" onclick="toggleTag(this)">${s}</div>`).join('')}</div>
+      <div class="custom-row">
+        <input class="mini-input" id="custSymp" placeholder="Alt simptom..." style="flex:1;" />
+        <button class="add-btn" onclick="addCustSymp()">+ Adaugă</button>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="section">
+      <div class="section-title">🍽️ Ce ai mâncat</div>
+      <textarea id="foodIn" rows="4" placeholder="mic dejun — ...\nprânz — ...\ncină — ...">${rec.food||''}</textarea>
+    </div>
+    <div class="sep"></div>
+    <div class="section">
+      <div class="section-title">📝 Note extra</div>
+      <textarea id="notesIn" rows="3" placeholder="Alte observații, medicamente...">${rec.notes||''}</textarea>
+    </div>
+    <button class="save-btn" onclick="saveSingle()">Salvează</button>`;
+  renderEp();
+  (rec.symptoms||[]).forEach(s=>{
+    document.querySelectorAll('#symTags .tag').forEach(t=>{if(t.textContent===s)t.classList.add('active');});
+  });
+  openOverlay();
+}
+
+function renderEp(){
+  const list=document.getElementById('epList'); if(!list) return;
+  list.innerHTML='';
+  tempEp.forEach((ep,i)=>{
+    const div=document.createElement('div'); div.className='ep-item';
+    div.innerHTML=`<span>${ep}</span><button class="rm-btn" onclick="rmEp(${i})">✕</button>`;
+    list.appendChild(div);
+  });
+}
+function addEp(){
+  const t=document.getElementById('epTime').value;
+  const n=document.getElementById('epNote').value.trim();
+  if(!t) return;
+  tempEp.push(n?`${t} — ${n}`:t);
+  renderEp();
+  document.getElementById('epTime').value='';
+  document.getElementById('epNote').value='';
+}
+function rmEp(i){tempEp.splice(i,1);renderEp();}
+function toggleTag(el){el.classList.toggle('active');}
+function addCustSymp(){
+  const inp=document.getElementById('custSymp');
+  const val=inp.value.trim(); if(!val) return;
+  const t=document.createElement('div'); t.className='tag active'; t.textContent=val; t.onclick=()=>toggleTag(t);
+  document.getElementById('symTags').appendChild(t); inp.value='';
+}
+function saveSingle(){
+  const symptoms=Array.from(document.querySelectorAll('#symTags .tag.active')).map(t=>t.textContent);
+  const food=document.getElementById('foodIn').value;
+  const notes=document.getElementById('notesIn').value;
+  if(tempEp.length||symptoms.length||food.trim()||notes.trim()){
+    db[activeKey]={episodes:[...tempEp],symptoms,food,notes};
+  } else { delete db[activeKey]; }
+  localStorage.setItem('hj_data',JSON.stringify(db));
+  closeModal(); render();
+}
+
+/* ── RANGE ── */
+function openRange(){
+  const lo=rangeStart<rangeEnd?rangeStart:rangeEnd;
+  const hi=rangeStart<rangeEnd?rangeEnd:rangeStart;
+  document.getElementById('modalTitle').textContent='Perioadă';
+  const b=document.getElementById('modalBadge');
+  b.textContent=`${fmtHuman(lo)} → ${fmtHuman(hi)}`; b.className='modal-badge red';
+
+  const days=[]; const cur2=new Date(lo);
+  while(cur2<=hi){days.push(new Date(cur2));cur2.setDate(cur2.getDate()+1);}
+  const keys=days.map(d=>fmt(d));
+  const recs=keys.map(k=>db[k]||null);
+
+  const totalEp=recs.reduce((s,r)=>s+(r&&r.episodes?r.episodes.length:0),0);
+  const daysData=recs.filter(r=>r).length;
+
+  const freq={};
+  recs.forEach(r=>{if(!r||!r.symptoms)return;r.symptoms.forEach(s=>{freq[s]=(freq[s]||0)+1;});});
+  const sortedSymp=Object.entries(freq).sort((a,b)=>b[1]-a[1]);
+
+  const pills=sortedSymp.length
+    ? sortedSymp.map(([s,c])=>`<div class="symptom-pill">${s}${days.length>1?`<span class="pill-count">${c}z</span>`:''}</div>`).join('')
+    : '<span style="font-size:13px;color:var(--text2);">Niciun simptom înregistrat</span>';
+
+  const breakdown=days.map((d,i)=>{
+    const r=recs[i]; const parts=[];
+    if(r){
+      if(r.episodes&&r.episodes.length) parts.push(`${r.episodes.length} ep.`);
+      if(r.symptoms&&r.symptoms.length) parts.push(r.symptoms.slice(0,2).join(', ')+(r.symptoms.length>2?'…':''));
+      if(r.food&&r.food.trim()) parts.push('🍽️');
+    }
+    const dow=DS[(d.getDay()+6)%7];
+    return `<div class="breakdown-row">
+      <div class="breakdown-date">${dow} ${d.getDate()}</div>
+      <div class="breakdown-info ${r?'has-data':''}">${parts.join(' · ')||'fără date'}</div>
+      <button class="add-btn" style="padding:4px 10px;font-size:12px;" onclick="closeModal();openSingle(${d.getFullYear()},${d.getMonth()},${d.getDate()})">Edit</button>
+    </div>`;
+  }).join('');
+
+  const keysJSON=JSON.stringify(keys);
+  document.getElementById('modalBody').innerHTML=`
+    <div class="section">
+      <div class="range-stat-grid">
+        <div class="range-stat"><div class="range-stat-num">${days.length}</div><div class="range-stat-label">zile selectate</div></div>
+        <div class="range-stat"><div class="range-stat-num">${totalEp}</div><div class="range-stat-label">episoade totale</div></div>
+        <div class="range-stat"><div class="range-stat-num">${daysData}</div><div class="range-stat-label">zile cu date</div></div>
+        <div class="range-stat"><div class="range-stat-num">${days.length-daysData}</div><div class="range-stat-label">zile fără date</div></div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="section">
+      <div class="section-title">🤒 Simptome frecvente</div>
+      <div class="symptom-cloud">${pills}</div>
+    </div>
+    <div class="sep"></div>
+    <div class="section">
+      <div class="section-title">📅 Detaliu pe zile</div>
+      <div class="day-breakdown">${breakdown}</div>
+    </div>
+    <div class="sep"></div>
+    <div class="section">
+      <div class="section-title">✏️ Aplică pe toată perioada</div>
+      <p class="apply-note">Simptomele selectate se adaugă la toate zilele din perioadă, fără să șteargă ce există deja.</p>
+      <div class="tags" id="bulkTags">${DEFAULT_SYMPTOMS.map(s=>`<div class="tag" onclick="toggleTag(this)">${s}</div>`).join('')}</div>
+      <div class="custom-row" style="margin-top:6px;">
+        <input class="mini-input" id="bulkCust" placeholder="Alt simptom..." style="flex:1;" />
+        <button class="add-btn" onclick="addBulkCust()">+ Adaugă</button>
+      </div>
+    </div>
+    <button class="save-btn" onclick="saveBulk(${keysJSON})">Aplică pe ${days.length} ${days.length===1?'zi':'zile'}</button>`;
+
+  openOverlay();
+}
+
+function addBulkCust(){
+  const inp=document.getElementById('bulkCust');
+  const val=inp.value.trim(); if(!val) return;
+  const t=document.createElement('div'); t.className='tag active'; t.textContent=val; t.onclick=()=>toggleTag(t);
+  document.getElementById('bulkTags').appendChild(t); inp.value='';
+}
+
+function saveBulk(keys){
+  const symptoms=Array.from(document.querySelectorAll('#bulkTags .tag.active')).map(t=>t.textContent);
+  keys.forEach(k=>{
+    if(!db[k]) db[k]={episodes:[],symptoms:[],food:'',notes:''};
+    const ex=new Set(db[k].symptoms||[]);
+    symptoms.forEach(s=>ex.add(s));
+    db[k].symptoms=Array.from(ex);
+  });
+  localStorage.setItem('hj_data',JSON.stringify(db));
+  closeModal(); render();
+}
+
+function openOverlay(){
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow='';
+  activeKey=null; tempEp=[];
+}
+document.getElementById('overlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').then(reg=>{
+    reg.addEventListener('updatefound',()=>{
+      const nw=reg.installing;
+      nw.addEventListener('statechange',()=>{
+        if(nw.state==='installed'&&navigator.serviceWorker.controller)
+          document.getElementById('update-banner').style.display='block';
+      });
+    });
+  });
+}
+function doUpdate(){
+  navigator.serviceWorker.getRegistration().then(reg=>{
+    if(reg&&reg.waiting){reg.waiting.postMessage({type:'SKIP_WAITING'});location.reload();}
+  });
+}
+
+render();
+</script>
+</body>
+</html>
