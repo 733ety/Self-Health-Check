@@ -1,10 +1,10 @@
-const CACHE = 'hj-v1';
+const CACHE = 'health-check-v1';
 const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  '/Self-Health-Check/',
+  '/Self-Health-Check/index.html',
+  '/Self-Health-Check/manifest.json',
+  '/Self-Health-Check/icons/icon-192.png',
+  '/Self-Health-Check/icons/icon-512.png'
 ];
 
 self.addEventListener('install', e => {
